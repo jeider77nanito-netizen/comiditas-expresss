@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comiditas Express — Menú</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+  body { width: 390px; min-height: 780px; }
+  .header { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color: white; padding: 18px var(--sp-5) 22px; }
+  .header h1 { font-size: var(--fs-xl); font-weight: 700; }
+  .header p { font-size: var(--fs-sm); opacity: 0.9; margin-top: 2px; }
+  .search { background: white; border-radius: 10px; margin: -14px 16px 0; padding: 10px 14px; font-size: var(--fs-md); color: var(--color-text-soft); box-shadow: var(--shadow-sm); }
+  .cats { display: flex; gap: 10px; padding: 18px 16px 6px; overflow-x: auto; }
+  .cat { flex-shrink: 0; padding: 8px 16px; border-radius: var(--radius-pill); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+  .cat.active { background: var(--color-primary); color: white; }
+  .cat.inactive { background: white; color: #555; border: 1px solid var(--color-border); }
+  .section-title { padding: 14px 16px 8px; font-size: 15px; font-weight: 700; }
+  .product { display: flex; margin: 0 16px 10px; padding: 10px; align-items: center; cursor: pointer; transition: transform .1s ease; }
+  .product:active { transform: scale(0.98); }
+  .thumb { width: 58px; height: 58px; border-radius: 10px; flex-shrink: 0; }
+  .thumb.burger { background: linear-gradient(135deg,#F5B041,#E67E22); }
+  .thumb.drink { background: linear-gradient(135deg,#5DADE2,#3498DB); }
+  .thumb.fries { background: linear-gradient(135deg,#F7DC6F,#F1C40F); }
+  .pinfo { flex: 1; padding: 0 12px; }
+  .pinfo .name { font-size: var(--fs-md); font-weight: 600; }
+  .pinfo .desc { font-size: 11px; color: var(--color-text-soft); margin-top: 2px; }
+  .pinfo .price { font-size: var(--fs-md); font-weight: 700; color: var(--color-primary-dark); margin-top: 5px; }
+  .addbtn { width: 30px; height: 30px; border-radius: 50%; background: var(--color-primary); color: white; font-size: 18px; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; border: none; cursor: pointer; }
+  .cartfab { position: relative; }
+  input.search { display:block; width:calc(100% - 32px); border:none; outline:none; font-family:inherit; }
+  .cat { cursor:pointer; } .soldout { opacity:.55; } .tag { font-size:10px; font-weight:700; color:var(--color-primary-dark); }
+  .noresult { text-align:center; color:var(--color-text-soft); padding:50px 20px; font-size:13px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>🍔 Comiditas Express</h1>
+    <p>Comida rápida • Entrega en 25-30 min</p>
+  </div>
+  <input class="search card" id="q" placeholder="🔍  Buscar hamburguesas, bebidas, postres..." oninput="q=this.value.toLowerCase();render()">
+  <div class="cats" id="cats"></div>
+  <div id="list"></div>
+
+  <div style="height:70px"></div>
+  <div class="navbar" style="position:fixed; bottom:0; width:390px;">
+    <a class="navitem active" data-nav="menu.html" href="menu.html"><span class="navicon">🏠</span>Menú</a>
+    <a class="navitem" data-nav="mis_pedidos.html" href="mis_pedidos.html"><span class="navicon">📋</span>Pedidos</a>
+    <a class="navitem cartfab" data-nav="carrito.html" href="carrito.html"><span class="navicon">🛒</span>Carrito<span id="cart-badge" class="badge-count hidden">0</span></a>
+    <a class="navitem" href="#" onclick="cerrarSesion(); return false;"><span class="navicon">🚪</span>Salir</a>
+  </div>
+  <script src="../assets/app.js"></script>
+  <script src="../assets/api.js"></script>
+  <script>
+    exigirSesion("cliente");
+    let cat = "Todos", q = "", productos = [];
+    const GRAD = {Hamburguesas:"#F5B041,#E67E22", Combos:"#EC7063,#C0392B", "Perros y Más":"#E59866,#BA4A00", "Acompañantes":"#F7DC6F,#F1C40F", Bebidas:"#5DADE2,#3498DB", Postres:"#C39BD3,#8E44AD"};
+    function setCat(c) { cat = c; render(); }
+    function add(id) {
+      const p = productos.find((x) => x.id === id);
+      if (p && p.disponible) addToCart({ id: p.id, name: p.nombre, price: p.precio, emoji: p.emoji });
+    }
+    function render() {
+      document.getElementById("cats").innerHTML = CATEGORIAS.map((c) =>
+        `<div class="cat ${c === cat ? "active" : "inactive"}" onclick="setCat('${c}')">${c}</div>`).join("");
+      const items = productos.filter((p) => (cat === "Todos" || p.categoria === cat) && (p.nombre + " " + (p.descripcion || "")).toLowerCase().includes(q));
+      let html = "";
+      CATEGORIAS.slice(1).forEach((c) => {
+        const group = items.filter((p) => p.categoria === c);
+        if (!group.length) return;
+        html += `<div class="section-title">${c}</div>`;
+        group.forEach((p) => {
+          html += `<div class="product card ${p.disponible ? "" : "soldout"}" onclick="location.href='producto.html?id=${p.id}'">
+            <div class="thumb" style="background:linear-gradient(135deg,${GRAD[p.categoria]});display:flex;align-items:center;justify-content:center;font-size:28px">${limpiar(p.emoji)}</div>
+            <div class="pinfo"><div class="name">${limpiar(p.nombre)}</div><div class="desc">${limpiar(p.descripcion)}</div><div class="price">${formatCOP(p.precio)}${p.disponible ? "" : ' <span class="tag">· AGOTADO</span>'}</div></div>
+            ${p.disponible ? `<button class="addbtn" onclick="event.stopPropagation(); add(${p.id})">+</button>` : ""}
+          </div>`;
+        });
+      });
+      document.getElementById("list").innerHTML = html || '<div class="noresult">😕 No encontramos productos con esa búsqueda.</div>';
+    }
+    async function cargar() {
+      try {
+        productos = await llamarApi("/productos");
+        render();
+      } catch (e) {
+        document.getElementById("list").innerHTML = `<div class="noresult">😕 ${limpiar(e.message)}</div>`;
+      }
+    }
+    document.addEventListener("DOMContentLoaded", cargar);
+  </script>
+</body>
+</html>

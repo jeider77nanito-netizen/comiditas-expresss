@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comiditas Express — Gestión de pedidos</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+  body { width: 1080px; min-height: 680px; background: #F4F5F7; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .topbar h1 { font-size: 19px; }
+  .topbar .user { font-size: 12.5px; color: var(--color-text-muted); display: flex; align-items: center; gap: 8px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--color-primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .board { display: flex; gap: 10px; }
+  .col { flex: 1; min-width: 0; }
+  .col-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 10px; }
+  .count { background: #E5E7EB; color: #4B5563; border-radius: 8px; padding: 1px 8px; font-size: 11px; }
+  .ocard { padding: 10px 12px; margin-bottom: 10px; border-left: 3px solid var(--color-primary); transition: box-shadow .15s ease; }
+  .ocard:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
+  .ocard .oid { font-size: 12px; font-weight: 700; }
+  .ocard .ocli { font-size: 11px; color: var(--color-text-muted); }
+  .ocard .otype { font-size: 10.5px; color: var(--color-primary); font-weight: 700; margin: 3px 0 6px; }
+  .ocard .oitems { font-size: 11px; color: var(--color-text-muted); line-height: 1.5; }
+  .ocard .odir { font-size: 10.5px; color: var(--color-text-muted); margin-top: 4px; word-break: break-word; }
+  .ocard .otime { font-size: 10px; color: var(--color-text-soft); margin-top: 8px; }
+  .ocard .oacc { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .ocard .oacc .btn.sm { padding: 7px 8px; font-size: 11px; }
+  .ocard .oacc select { font-size: 11px; padding: 6px; }
+  .col.prep .ocard { border-left-color: var(--color-warning); }
+  .col.ready .ocard { border-left-color: var(--color-success); }
+  .col.road .ocard { border-left-color: var(--color-info); }
+  .col.done .ocard { border-left-color: var(--color-text-soft); opacity: 0.8; }
+  .cancelados { margin-top: 24px; }
+  .cancelados h3 { font-size: 13px; margin-bottom: 10px; }
+  .vacio { font-size: 11px; color: var(--color-text-soft); text-align: center; padding: 14px 0; }
+  .error { color: var(--color-primary-dark); font-size: 12.5px; font-weight: 600; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+  <div class="admin-shell">
+    <div class="admin-sidebar">
+      <div class="brand">🍔 Comiditas Express</div>
+      <a class="admin-navlink active" href="dashboard_pedidos.html">📋 Pedidos</a>
+      <a class="admin-navlink" href="gestion_productos.html">🍔 Menú / Productos</a>
+      <a class="admin-navlink" href="#" onclick="cerrarSesion(); return false;">🚪 Cerrar sesión</a>
+    </div>
+    <div class="admin-main">
+      <div class="topbar">
+        <h1>Gestión de pedidos</h1>
+        <div class="user"><div class="avatar" id="inicial">A</div><span id="nombre-admin"></span></div>
+      </div>
+      <div class="error" id="error"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="board" id="tablero"></div>
+      <div class="cancelados" id="cancelados"></div>
+    </div>
+  </div>
+<script src="../assets/app.js"></script>
+<script src="../assets/api.js"></script>
+<script>
+  const admin = exigirSesion("admin");
+  let pedidos = [];
+  let repartidores = [];
+  let eligiendo = false;   // true mientras el admin tiene abierta una lista, para no redibujar encima
+
+  // Columnas del tablero: estado, titulo y clase de color
+  const COLUMNAS = [
+    ["pendiente", "Pendientes", ""],
+    ["preparando", "En preparación", "prep"],
+    ["listo", "Listos", "ready"],
+    ["en_camino", "En camino", "road"],
+    ["entregado", "Entregados", "done"],
+  ];
+  const TIPOS = { domicilio: "🛵 Domicilio", llevar: "🥡 Para llevar", mesa: "🍽️ En mesa" };
+
+  if (admin) {
+    document.getElementById("nombre-admin").textContent = admin.nombre;
+    document.getElementById("inicial").textContent = admin.nombre.charAt(0).toUpperCase();
+    iniciar();
+  }
+
+  async function iniciar() {
+    try {
+      repartidores = await llamarApi("/repartidores");
+    } catch (e) {
+      document.getElementById("error").textContent = e.message;
+    }
+    cargar();
+    setInterval(() => { if (!eligiendo) cargar(); }, 5000);   // se actualiza solo
+  }
+
+  let ultimoTexto = "";   // para redibujar solo cuando algo cambió
+
+  async function cargar() {
+    try {
+      const nuevos = await llamarApi("/pedidos");
+      document.getElementById("error").textContent = "";
+      const texto = JSON.stringify(nuevos);
+      if (texto === ultimoTexto) return;
+      ultimoTexto = texto;
+      pedidos = nuevos;
+      dibujar();
+    } catch (e) {
+      document.getElementById("error").textContent = e.message;
+    }
+  }
+
+  function botones(p) {
+    if (p.estado === "pendiente") {
+      return `<button class="btn btn-primary sm" onclick="cambiarEstado(${p.id}, 'preparando')">Preparar →</button>
+              <button class="btn btn-outline sm" onclick="cancelar(${p.id})">Cancelar</button>`;
+    }
+    if (p.estado === "preparando") {
+      return `<button class="btn btn-primary sm" onclick="cambiarEstado(${p.id}, 'listo')">Marcar listo →</button>
+              <button class="btn btn-outline sm" onclick="cancelar(${p.id})">Cancelar</button>`;
+    }
+    if (p.estado === "listo" && p.tipo === "domicilio") {
+      return `<select class="input2" id="rep-${p.id}" onfocus="eligiendo=true" onblur="eligiendo=false">
+                <option value="">Repartidor…</option>${repartidores.map((r) => `<option>${limpiar(r)}</option>`).join("")}
+              </select>
+              <button class="btn btn-primary sm" onclick="despachar(${p.id})">🛵 Despachar</button>
+              <button class="btn btn-outline sm" onclick="cancelar(${p.id})">Cancelar</button>`;
+    }
+    if (p.estado === "listo") {
+      return `<button class="btn btn-primary sm" onclick="cambiarEstado(${p.id}, 'entregado')">✓ Entregado</button>
+              <button class="btn btn-outline sm" onclick="cancelar(${p.id})">Cancelar</button>`;
+    }
+    if (p.estado === "en_camino") {
+      const faltan = Math.max(0, p.duracion - p.segundos);
+      return `<div class="oitems">🛵 Lo lleva <b>${limpiar(p.repartidor)}</b><br>Llega en ${faltan} s</div>`;
+    }
+    // entregado o cancelado
+    return `<button class="btn btn-outline sm" onclick="borrar(${p.id})">🗑️ Borrar</button>`;
+  }
+
+  function tarjeta(p) {
+    const items = p.items.map((i) => `${i.cantidad}x ${limpiar(i.nombre)}`).join("<br>");
+    return `<div class="ocard card">
+      <div class="oid">#${p.codigo}</div><div class="ocli">${limpiar(p.cliente)}</div>
+      <div class="otype">${TIPOS[p.tipo]}</div>
+      <div class="oitems">${items}</div>
+      ${p.direccion ? `<div class="odir">📍 ${limpiar(p.direccion)}</div>` : ""}
+      <div class="otime">${formatCOP(p.total)} · hace ${p.minutos} min</div>
+      <div class="oacc">${botones(p)}</div>
+    </div>`;
+  }
+
+  function dibujar() {
+    const cuenta = (estado) => pedidos.filter((p) => p.estado === estado).length;
+    document.getElementById("kpis").innerHTML = [
+      ["📥 Pendientes", cuenta("pendiente")], ["👨‍🍳 En preparación", cuenta("preparando")],
+      ["🛵 En camino", cuenta("en_camino")], ["✅ Entregados", cuenta("entregado")],
+    ].map((k) => `<div class="kpi"><b>${k[1]}</b><span>${k[0]}</span></div>`).join("");
+
+    document.getElementById("tablero").innerHTML = COLUMNAS.map((c) => {
+      const lista = pedidos.filter((p) => p.estado === c[0]);
+      return `<div class="col ${c[2]}"><div class="col-head">${c[1]} <span class="count">${lista.length}</span></div>
+        ${lista.map(tarjeta).join("") || '<div class="vacio">Sin pedidos</div>'}</div>`;
+    }).join("");
+
+    const canceladosLista = pedidos.filter((p) => p.estado === "cancelado");
+    document.getElementById("cancelados").innerHTML = canceladosLista.length
+      ? `<h3>Cancelados (${canceladosLista.length})</h3><div style="display:flex; gap:10px; flex-wrap:wrap;">${canceladosLista.map((p) => `<div style="width:190px">${tarjeta(p)}</div>`).join("")}</div>`
+      : "";
+  }
+
+  async function accion(ruta, metodo, datos) {
+    try {
+      await llamarApi(ruta, metodo, datos);
+      eligiendo = false;
+      cargar();
+    } catch (e) {
+      eligiendo = false;
+      alert(e.message);
+      cargar();
+    }
+  }
+
+  function cambiarEstado(id, estado) { accion("/pedidos/" + id, "PUT", { estado: estado }); }
+
+  function despachar(id) {
+    const repartidor = document.getElementById("rep-" + id).value;
+    if (!repartidor) return alert("Elige un repartidor");
+    accion("/pedidos/" + id, "PUT", { estado: "en_camino", repartidor: repartidor });
+  }
+
+  function cancelar(id) {
+    if (confirm("¿Cancelar este pedido?")) accion("/pedidos/" + id + "/cancelar", "PUT");
+  }
+
+  function borrar(id) {
+    if (confirm("¿Borrar este pedido? No se puede deshacer.")) accion("/pedidos/" + id, "DELETE");
+  }
+</script>
+</body>
+</html>

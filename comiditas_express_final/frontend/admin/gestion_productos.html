@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comiditas Express — Gestión del menú</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+  body { width: 1080px; min-height: 680px; background: #F4F5F7; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .topbar h1 { font-size: 19px; }
+  .topbar .user { font-size: 12.5px; color: var(--color-text-muted); display: flex; align-items: center; gap: 8px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--color-primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tab { padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .tab.active { background: var(--color-primary); color: white; }
+  .tab.inactive { background: white; color: var(--color-text-muted); border: 1px solid var(--color-border); }
+  table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 12px; box-shadow: var(--shadow-sm); }
+  th { text-align: left; font-size: 11px; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px; padding: 14px 16px; background: #FAFBFC; border-bottom: 1px solid var(--color-border); }
+  td { padding: 12px 16px; font-size: 12.5px; color: #374151; border-bottom: 1px solid #F3F4F6; background: white; }
+  tr:hover td { background: #FFFBFA; }
+  .pname { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .thumb { width: 34px; height: 34px; border-radius: 8px; background: #FDEDEC; display: flex; align-items: center; justify-content: center; }
+  .actions { display: flex; gap: 12px; font-size: 14px; cursor: pointer; }
+  .form-box { margin-bottom: 18px; display: none; }
+  .form-box.abierto { display: block; }
+  .form-box h3 { font-size: 15px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 2fr 1.2fr 1fr 0.7fr; gap: 12px; margin-bottom: 12px; }
+  .grid label, .full label { font-size: 11px; font-weight: 700; color: var(--color-text-soft); display: block; margin-bottom: 4px; }
+  .full { margin-bottom: 12px; }
+  .botones { display: flex; gap: 10px; align-items: center; }
+  .error { color: var(--color-primary-dark); font-size: 12.5px; font-weight: 600; }
+  .vacio { text-align: center; color: var(--color-text-soft); padding: 30px; }
+</style>
+</head>
+<body>
+  <div class="admin-shell">
+    <div class="admin-sidebar">
+      <div class="brand">🍔 Comiditas Express</div>
+      <a class="admin-navlink" href="dashboard_pedidos.html">📋 Pedidos</a>
+      <a class="admin-navlink active" href="gestion_productos.html">🍔 Menú / Productos</a>
+      <a class="admin-navlink" href="#" onclick="cerrarSesion(); return false;">🚪 Cerrar sesión</a>
+    </div>
+    <div class="admin-main">
+      <div class="topbar">
+        <h1>Gestión del menú</h1>
+        <div style="display:flex; align-items:center; gap:18px;">
+          <div class="user"><div class="avatar" id="inicial">A</div><span id="nombre-admin"></span></div>
+          <button class="btn btn-primary" style="padding:10px 18px; font-size:12.5px;" onclick="abrirFormulario(null)">+ Nuevo producto</button>
+        </div>
+      </div>
+
+      <form class="form-box panel" id="formulario">
+        <h3 id="titulo-form">Nuevo producto</h3>
+        <div class="grid">
+          <div><label for="f-nombre">NOMBRE</label><input class="input2" id="f-nombre" maxlength="100" required></div>
+          <div><label for="f-categoria">CATEGORÍA</label><select class="input2" id="f-categoria"></select></div>
+          <div><label for="f-precio">PRECIO (COP)</label><input class="input2" id="f-precio" type="number" min="1" max="1000000" required></div>
+          <div><label for="f-emoji">EMOJI</label><input class="input2" id="f-emoji" maxlength="10" placeholder="🍽️"></div>
+        </div>
+        <div class="full"><label for="f-desc">DESCRIPCIÓN</label><input class="input2" id="f-desc" maxlength="255"></div>
+        <div class="full"><label><input type="checkbox" id="f-disponible" checked> Disponible (si no, se muestra como agotado)</label></div>
+        <div class="botones">
+          <button class="btn btn-primary sm" type="submit">Guardar</button>
+          <button class="btn btn-outline sm" type="button" onclick="cerrarFormulario()">Cancelar</button>
+          <span class="error" id="error-form"></span>
+        </div>
+      </form>
+
+      <div class="tabs" id="tabs"></div>
+      <table id="tbl"></table>
+    </div>
+  </div>
+<script src="../assets/app.js"></script>
+<script src="../assets/api.js"></script>
+<script>
+  const admin = exigirSesion("admin");
+  let f = "Todos";          // categoria seleccionada en las pestanas
+  let productos = [];       // lista que llega de la API
+  let editando = null;      // id del producto que se esta editando (null = producto nuevo)
+
+  if (admin) {
+    document.getElementById("nombre-admin").textContent = admin.nombre;
+    document.getElementById("inicial").textContent = admin.nombre.charAt(0).toUpperCase();
+    document.getElementById("f-categoria").innerHTML = CATEGORIAS.slice(1).map((c) => `<option>${c}</option>`).join("");
+    cargar();
+  }
+
+  async function cargar() {
+    try {
+      productos = await llamarApi("/productos");
+      dibujar();
+    } catch (e) {
+      document.getElementById("tbl").innerHTML = `<tr><td class="vacio">${limpiar(e.message)}</td></tr>`;
+    }
+  }
+
+  function dibujar() {
+    document.getElementById("tabs").innerHTML = CATEGORIAS.map((c) => `<div class="tab ${c === f ? "active" : "inactive"}" onclick="f='${c}';dibujar()">${c}</div>`).join("");
+    const filas = productos.filter((p) => f === "Todos" || p.categoria === f).map((p) => `<tr>
+      <td><div class="pname"><div class="thumb">${limpiar(p.emoji)}</div>${limpiar(p.nombre)}</div></td>
+      <td>${limpiar(p.categoria)}</td><td>${formatCOP(p.precio)}</td>
+      <td><span class="chip ${p.disponible ? "chip-success" : "chip-danger"}" style="cursor:pointer" title="Clic para cambiar" onclick="cambiarEstado(${p.id})">${p.disponible ? "Disponible" : "Agotado"}</span></td>
+      <td><div class="actions"><span title="Editar" onclick="abrirFormulario(${p.id})">✏️</span><span title="Eliminar" onclick="eliminar(${p.id})">🗑️</span></div></td></tr>`).join("");
+    document.getElementById("tbl").innerHTML = "<tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Estado (clic para cambiar)</th><th>Acciones</th></tr>"
+      + (filas || '<tr><td colspan="5" class="vacio">No hay productos en esta categoría.</td></tr>');
+  }
+
+  function abrirFormulario(id) {
+    editando = id;
+    const p = productos.find((x) => x.id === id);
+    document.getElementById("titulo-form").textContent = p ? "Editar producto" : "Nuevo producto";
+    document.getElementById("f-nombre").value = p ? p.nombre : "";
+    document.getElementById("f-categoria").value = p ? p.categoria : CATEGORIAS[1];
+    document.getElementById("f-precio").value = p ? p.precio : "";
+    document.getElementById("f-emoji").value = p ? p.emoji : "";
+    document.getElementById("f-desc").value = p ? p.descripcion : "";
+    document.getElementById("f-disponible").checked = p ? !!p.disponible : true;
+    document.getElementById("error-form").textContent = "";
+    document.getElementById("formulario").classList.add("abierto");
+    document.getElementById("f-nombre").focus();
+  }
+
+  function cerrarFormulario() {
+    document.getElementById("formulario").classList.remove("abierto");
+    editando = null;
+  }
+
+  document.getElementById("formulario").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const datos = {
+      nombre: document.getElementById("f-nombre").value,
+      categoria: document.getElementById("f-categoria").value,
+      precio: document.getElementById("f-precio").value,
+      emoji: document.getElementById("f-emoji").value,
+      descripcion: document.getElementById("f-desc").value,
+      disponible: document.getElementById("f-disponible").checked,
+    };
+    try {
+      if (editando) await llamarApi("/productos/" + editando, "PUT", datos);
+      else await llamarApi("/productos", "POST", datos);
+      cerrarFormulario();
+      showToast("Producto guardado");
+      cargar();
+    } catch (error) {
+      document.getElementById("error-form").textContent = error.message;
+    }
+  });
+
+  async function cambiarEstado(id) {
+    const p = productos.find((x) => x.id === id);
+    try {
+      await llamarApi("/productos/" + id, "PUT", {
+        nombre: p.nombre, categoria: p.categoria, descripcion: p.descripcion,
+        precio: p.precio, emoji: p.emoji, disponible: !p.disponible,
+      });
+      cargar();
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function eliminar(id) {
+    if (!confirm("¿Eliminar este producto del menú?")) return;
+    try {
+      await llamarApi("/productos/" + id, "DELETE");
+      showToast("Producto eliminado");
+      cargar();
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+</script>
+</body>
+</html>

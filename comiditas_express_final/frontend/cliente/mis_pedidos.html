@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comiditas Express — Mis pedidos</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+  body { width: 390px; min-height: 780px; }
+  .header { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color: white; padding: 16px var(--sp-5); display: flex; align-items: center; gap: 14px; }
+  .header h1 { font-size: 17px; font-weight: 700; }
+  .pedido { margin: 12px 16px 0; padding: 14px; }
+  .fila { display: flex; justify-content: space-between; align-items: center; }
+  .codigo { font-size: 14px; font-weight: 700; }
+  .fecha { font-size: 11px; color: var(--color-text-soft); margin-top: 2px; }
+  .items { font-size: 12px; color: var(--color-text-muted); line-height: 1.6; margin: 10px 0; }
+  .dir { font-size: 11.5px; color: var(--color-text-muted); margin-bottom: 8px; }
+  .total { font-size: 14px; font-weight: 700; color: var(--color-primary-dark); }
+  .botones { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .empty { text-align: center; padding: 60px 30px; color: var(--color-text-soft); }
+  .empty .ic { font-size: 46px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+  <div class="header"><h1>Mis pedidos</h1></div>
+  <div id="lista"></div>
+  <div style="height:80px"></div>
+
+  <div class="navbar" style="position:fixed; bottom:0; width:390px;">
+    <a class="navitem" data-nav="menu.html" href="menu.html"><span class="navicon">🏠</span>Menú</a>
+    <a class="navitem active" data-nav="mis_pedidos.html" href="mis_pedidos.html"><span class="navicon">📋</span>Pedidos</a>
+    <a class="navitem cartfab" data-nav="carrito.html" href="carrito.html"><span class="navicon">🛒</span>Carrito<span id="cart-badge" class="badge-count hidden">0</span></a>
+    <a class="navitem" href="#" onclick="cerrarSesion(); return false;"><span class="navicon">🚪</span>Salir</a>
+  </div>
+
+  <script src="../assets/app.js"></script>
+  <script src="../assets/api.js"></script>
+  <script>
+    exigirSesion("cliente");
+    const ESTADOS = {
+      pendiente: ["Pendiente", "chip-danger"], preparando: ["En preparación", "chip-warning"],
+      listo: ["Listo", "chip-success"], en_camino: ["En camino", "chip-info"],
+      entregado: ["Entregado", "chip-success"], cancelado: ["Cancelado", "chip-danger"],
+    };
+    const TIPOS = { domicilio: "🛵 Domicilio", llevar: "🥡 Para llevar", mesa: "🍽️ En mesa" };
+    let pedidos = [];
+
+    let ultimoTexto = "";   // para redibujar solo cuando algo cambió
+
+    async function cargar() {
+      try {
+        const nuevos = await llamarApi("/pedidos");
+        const texto = JSON.stringify(nuevos);
+        if (texto === ultimoTexto) return;
+        ultimoTexto = texto;
+        pedidos = nuevos;
+        dibujar();
+      } catch (e) {
+        document.getElementById("lista").innerHTML = `<div class="empty">😕 ${limpiar(e.message)}</div>`;
+      }
+    }
+
+    function dibujar() {
+      if (pedidos.length === 0) {
+        document.getElementById("lista").innerHTML = '<div class="empty"><div class="ic">📋</div>Aún no has hecho pedidos.<br>Pide algo desde el menú.</div>';
+        return;
+      }
+      document.getElementById("lista").innerHTML = pedidos.map((p) => {
+        const estado = ESTADOS[p.estado];
+        const productos = p.items.map((i) => `${i.cantidad}x ${limpiar(i.nombre)}`).join("<br>");
+        let botones = "";
+        if (p.tipo === "domicilio" && p.estado !== "cancelado") {
+          botones += `<a class="btn btn-primary sm" href="seguimiento.html?id=${p.id}">Ver seguimiento</a>`;
+        }
+        if (p.estado === "pendiente" && p.tipo === "domicilio") {
+          botones += `<button class="btn btn-outline sm" onclick="cambiarDireccion(${p.id})">Cambiar dirección</button>`;
+        }
+        if (p.estado === "pendiente") {
+          botones += `<button class="btn btn-outline sm" onclick="cancelar(${p.id})">Cancelar pedido</button>`;
+        }
+        return `<div class="pedido card">
+          <div class="fila"><div><div class="codigo">#${p.codigo}</div><div class="fecha">${p.fecha}</div></div><span class="chip ${estado[1]}">${estado[0]}</span></div>
+          <div class="items">${productos}</div>
+          <div class="dir">${TIPOS[p.tipo]}${p.direccion ? " · " + limpiar(p.direccion) : ""}</div>
+          <div class="total">${formatCOP(p.total)}</div>
+          <div class="botones">${botones}</div>
+        </div>`;
+      }).join("");
+    }
+
+    async function cambiarDireccion(id) {
+      const pedido = pedidos.find((p) => p.id === id);
+      const nueva = prompt("Nueva dirección (ej. Cra 5 #12-34):", pedido.direccion);
+      if (nueva === null) return;
+      if (!verifyAddr(nueva)) return alert("La dirección no tiene el formato correcto. Ejemplo: Cra 5 #12-34");
+      try {
+        await llamarApi("/pedidos/" + id, "PUT", { direccion: nueva.trim() });
+        showToast("Dirección actualizada");
+        cargar();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function cancelar(id) {
+      if (!confirm("¿Cancelar este pedido?")) return;
+      try {
+        await llamarApi("/pedidos/" + id + "/cancelar", "PUT");
+        showToast("Pedido cancelado");
+        cargar();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    cargar();
+    setInterval(cargar, 8000);   // se actualiza solo para ver los cambios del restaurante
+  </script>
+</body>
+</html>

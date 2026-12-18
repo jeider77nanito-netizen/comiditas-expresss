@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comiditas Express — Carrito</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+  body { width: 390px; min-height: 780px; }
+  .header { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color: white; padding: 16px var(--sp-5); display: flex; align-items: center; gap: 14px; }
+  .back { font-size: 20px; background: none; border: none; color: white; cursor: pointer; }
+  .header h1 { font-size: 17px; font-weight: 700; }
+  .item { display: flex; margin: 12px 16px 0; padding: 12px; align-items: center; }
+  .thumb { width: 46px; height: 46px; border-radius: 8px; flex-shrink: 0; background: linear-gradient(135deg,#F5B041,#E67E22); }
+  .iinfo { flex: 1; padding: 0 10px; }
+  .iinfo .name { font-size: var(--fs-md); font-weight: 600; }
+  .iinfo .unit { font-size: 11px; color: var(--color-text-soft); margin-top: 2px; }
+  .qty { display: flex; align-items: center; gap: 8px; }
+  .qbtn { width: 22px; height: 22px; border-radius: 5px; background: #F5F5F5; text-align: center; line-height: 22px; font-size: 13px; font-weight: 700; color: #555; border: none; cursor: pointer; }
+  .qval { font-size: var(--fs-md); font-weight: 700; width: 14px; text-align: center; display: inline-block; }
+  .itemprice { font-size: var(--fs-md); font-weight: 700; color: var(--color-primary-dark); margin-left: 10px; width: 62px; text-align: right; }
+  .tipo { display: flex; gap: 10px; margin: 16px 16px 0; }
+  .tipoopt { flex: 1; text-align: center; padding: 10px 4px; border-radius: 10px; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; border: 1.5px solid var(--color-border); color: var(--color-text-soft); }
+  .tipoopt.active { background: var(--color-primary-light); color: var(--color-primary-dark); border-color: var(--color-primary); }
+  .dir { margin: 14px 16px 0; }
+  .dir label { font-size: 11px; font-weight: 700; color: var(--color-text-soft); display: block; margin-bottom: 5px; }
+  .summary { margin: 16px 16px 0; padding: 14px 16px; }
+  .srow { display: flex; justify-content: space-between; font-size: var(--fs-md); color: var(--color-text-muted); margin-bottom: 8px; }
+  .srow.total { font-size: 15px; font-weight: 700; color: var(--color-text); border-top: 1px solid var(--color-border); padding-top: 8px; margin-top: 4px; }
+  .empty { text-align: center; padding: 60px 30px; color: var(--color-text-soft); }
+  .empty .ic { font-size: 46px; margin-bottom: 10px; }
+  .error { color: var(--color-primary-dark); font-size: 12px; font-weight: 600; min-height: 18px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+  <div class="header"><button class="back" onclick="location.href='menu.html'">←</button><h1>Mi Carrito</h1></div>
+
+  <div id="items"></div>
+  <div id="empty-state" class="empty" style="display:none">
+    <div class="ic">🛒</div>
+    Tu carrito está vacío.<br>Agrega productos desde el menú.
+  </div>
+
+  <div class="tipo">
+    <div class="tipoopt active" onclick="setTipo(this,'domicilio')">🛵 Domicilio</div>
+    <div class="tipoopt" onclick="setTipo(this,'llevar')">🥡 Para llevar</div>
+    <div class="tipoopt" onclick="setTipo(this,'mesa')">🍽️ En mesa</div>
+  </div>
+
+  <div class="dir" id="caja-direccion">
+    <label for="direccion">DIRECCIÓN DE ENTREGA (ej. Cra 5 #12-34)</label>
+    <input class="input2" id="direccion" maxlength="150" placeholder="Cra 5 #12-34">
+  </div>
+
+  <div class="summary card">
+    <div class="srow"><span>Subtotal</span><span id="subtotal">$0</span></div>
+    <div class="srow"><span>Domicilio</span><span id="delivery">$0</span></div>
+    <div class="srow total"><span>Total a pagar</span><span id="total">$0</span></div>
+    <div class="srow" style="margin:8px 0 0; font-size:11px;"><span>Pago contra entrega</span></div>
+  </div>
+
+  <div style="padding: 20px 16px;">
+    <div class="error" id="error"></div>
+    <button class="btn btn-primary btn-block" id="confirm-btn" onclick="confirmOrder()">Confirmar pedido →</button>
+  </div>
+
+  <script src="../assets/app.js"></script>
+  <script src="../assets/api.js"></script>
+  <script>
+    const usuario = exigirSesion("cliente");
+    const COSTO_DOMICILIO = 3000;   // el backend usa el mismo valor
+
+    let tipo = "domicilio";
+    if (usuario) document.getElementById("direccion").value = usuario.direccion || "";
+
+    function setTipo(el, t) {
+      tipo = t;
+      document.querySelectorAll(".tipoopt").forEach((o) => o.classList.remove("active"));
+      el.classList.add("active");
+      renderCart();
+    }
+
+    function renderCart() {
+      const cart = getCart();
+      const container = document.getElementById("items");
+      const emptyState = document.getElementById("empty-state");
+      container.innerHTML = "";
+
+      if (cart.length === 0) {
+        emptyState.style.display = "block";
+        document.getElementById("confirm-btn").setAttribute("disabled", "true");
+        document.getElementById("confirm-btn").style.opacity = "0.5";
+      } else {
+        emptyState.style.display = "none";
+        document.getElementById("confirm-btn").removeAttribute("disabled");
+        document.getElementById("confirm-btn").style.opacity = "1";
+      }
+      document.getElementById("caja-direccion").style.display = tipo === "domicilio" ? "block" : "none";
+
+      cart.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "item card";
+        div.innerHTML = `
+          <div class="thumb" style="background:linear-gradient(135deg,#F5B041,#E67E22);display:flex;align-items:center;justify-content:center;font-size:24px">${limpiar(item.emoji || "🍔")}</div>
+          <div class="iinfo"><div class="name">${limpiar(item.name)}</div><div class="unit">${formatCOP(item.price)} c/u</div></div>
+          <div class="qty">
+            <button class="qbtn" onclick="changeQty(${item.id}, -1)">-</button>
+            <span class="qval">${item.qty}</span>
+            <button class="qbtn" onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+          <div class="itemprice">${formatCOP(item.qty * item.price)}</div>
+        `;
+        container.appendChild(div);
+      });
+
+      const subtotal = cartTotal(cart);
+      const delivery = cart.length > 0 && tipo === "domicilio" ? COSTO_DOMICILIO : 0;
+      document.getElementById("subtotal").textContent = formatCOP(subtotal);
+      document.getElementById("delivery").textContent = formatCOP(delivery);
+      document.getElementById("total").textContent = formatCOP(subtotal + delivery);
+    }
+
+    async function confirmOrder() {
+      const cart = getCart();
+      const mensaje = document.getElementById("error");
+      mensaje.textContent = "";
+      if (cart.length === 0) return;
+
+      const direccion = document.getElementById("direccion").value.trim();
+      if (tipo === "domicilio" && !verifyAddr(direccion)) {
+        mensaje.textContent = "La dirección no tiene el formato correcto. Ejemplo: Cra 5 #12-34";
+        return;
+      }
+
+      document.getElementById("confirm-btn").disabled = true;
+      try {
+        const pedido = await llamarApi("/pedidos", "POST", {
+          tipo: tipo,
+          direccion: direccion,
+          items: cart.map((i) => ({ producto_id: i.id, cantidad: i.qty })),
+        });
+        saveCart([]);
+        location.href = "confirmacion.html?id=" + pedido.id;
+      } catch (error) {
+        mensaje.textContent = error.message;
+        document.getElementById("confirm-btn").disabled = false;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", renderCart);
+  </script>
+</body>
+</html>

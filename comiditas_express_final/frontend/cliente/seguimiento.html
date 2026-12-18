@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comiditas Express — Seguimiento</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<style>
+  body { width: 390px; min-height: 780px; }
+  .header { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color: white; padding: 16px var(--sp-5); display: flex; align-items: center; gap: 14px; }
+  .back { font-size: 20px; background: none; border: none; color: white; cursor: pointer; }
+  .header h1 { font-size: 17px; font-weight: 700; }
+  .map { height: 290px; position: relative; background: #DDE3E8; }
+  .map svg { display: block; width: 390px; height: 290px; }
+  .eta-float { position: absolute; bottom: -18px; left: 20px; right: 20px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .eta-float b { font-size: var(--fs-md); }
+  .eta-float span { font-size: 11px; color: var(--color-text-soft); }
+  .timeline { padding: 34px 24px 10px; }
+  .tstep { display: flex; gap: 14px; padding-bottom: 22px; position: relative; }
+  .tstep:not(:last-child)::before { content:''; position: absolute; left: 13px; top: 28px; width: 2px; height: calc(100% - 10px); background: var(--color-border); }
+  .tstep.done:not(:last-child)::before { background: var(--color-success); }
+  .tdot { width: 28px; height: 28px; border-radius: 50%; background: var(--color-success); color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .tdot.pending { background: var(--color-border); color: var(--color-text-soft); }
+  .ttext .ttitle { font-size: 13.5px; font-weight: 700; }
+  .ttext .ttime { font-size: 11px; color: var(--color-text-soft); margin-top: 2px; }
+  .rider { display: flex; align-items: center; margin: 8px 16px 0; padding: 12px 14px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #F5B041; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-right: 12px; }
+  .rinfo .rname { font-size: var(--fs-md); font-weight: 700; }
+  .rinfo .rrole { font-size: 11px; color: var(--color-text-soft); }
+  .aviso { margin: 16px; padding: 14px; text-align: center; font-size: 13px; color: var(--color-text-muted); }
+</style>
+</head>
+<body>
+  <div class="header"><button class="back" onclick="location.href='mis_pedidos.html'">←</button><h1>Seguimiento del pedido</h1></div>
+
+  <div class="map">
+    <!-- Mapa ficticio: calles blancas sobre manzanas grises -->
+    <svg viewBox="0 0 390 290" xmlns="http://www.w3.org/2000/svg">
+      <rect width="390" height="290" fill="#DDE3E8"/>
+      <!-- calles horizontales -->
+      <rect x="0" y="59" width="390" height="22" fill="#FFFFFF"/>
+      <rect x="0" y="119" width="390" height="22" fill="#FFFFFF"/>
+      <rect x="0" y="179" width="390" height="22" fill="#FFFFFF"/>
+      <!-- calles verticales -->
+      <rect x="59" y="0" width="22" height="290" fill="#FFFFFF"/>
+      <rect x="179" y="0" width="22" height="290" fill="#FFFFFF"/>
+      <rect x="299" y="0" width="22" height="290" fill="#FFFFFF"/>
+      <!-- parques y edificios de adorno -->
+      <rect x="95" y="85" width="70" height="28" rx="6" fill="#CFE8D5"/>
+      <rect x="215" y="145" width="70" height="28" rx="6" fill="#CFE8D5"/>
+      <rect x="335" y="145" width="40" height="28" rx="6" fill="#F5D5D1"/>
+      <rect x="95" y="205" width="70" height="30" rx="6" fill="#F7E9C0"/>
+      <rect x="15" y="85" width="30" height="28" rx="6" fill="#F7E9C0"/>
+      <text x="115" y="104" font-size="16">🌳🌳</text>
+      <text x="235" y="164" font-size="16">🌳🌳</text>
+      <text x="338" y="165" font-size="15">🏪</text>
+      <text x="22" y="105" font-size="15">🏢</text>
+      <!-- ruta -->
+      <polyline points="70,190 190,190 190,130 310,130 310,70" fill="none" stroke="#E74C3C" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+      <!-- restaurante y casa -->
+      <text x="70" y="232" font-size="26" text-anchor="middle">🍔</text>
+      <text x="70" y="246" font-size="8" font-weight="700" text-anchor="middle" fill="#6B7280">Comiditas</text>
+      <text x="310" y="46" font-size="26" text-anchor="middle">🏠</text>
+      <text x="310" y="18" font-size="8" font-weight="700" text-anchor="middle" fill="#6B7280">Tu casa</text>
+      <!-- la personita (repartidor) -->
+      <g id="persona" transform="translate(70,190)">
+        <ellipse cx="0" cy="2" rx="8" ry="3" fill="#000000" opacity="0.18"/>
+        <rect x="-4" y="-5" width="3" height="7" fill="#222222"/>
+        <rect x="1" y="-5" width="3" height="7" fill="#222222"/>
+        <rect x="-11" y="-18" width="7" height="9" rx="1" fill="#F1C40F"/>
+        <rect x="-5" y="-17" width="10" height="13" rx="4" fill="#E74C3C"/>
+        <circle cx="0" cy="-23" r="6" fill="#F5B041"/>
+        <rect x="-6" y="-30" width="12" height="4" rx="2" fill="#C0392B"/>
+      </g>
+    </svg>
+    <div class="eta-float card"><div><b id="direccion">...</b><br><span>Dirección de entrega</span></div><div class="chip chip-danger" id="eta">...</div></div>
+  </div>
+
+  <div class="timeline" id="timeline"></div>
+  <div class="rider card"><div class="avatar">🛵</div><div class="rinfo"><div class="rname" id="repartidor">Sin asignar</div><div class="rrole" id="rol">Repartidor</div></div></div>
+  <div class="aviso card" id="aviso" style="display:none"></div>
+  <div style="height:90px"></div>
+
+  <div class="navbar" style="position:fixed; bottom:0; width:390px;">
+    <a class="navitem" data-nav="menu.html" href="menu.html"><span class="navicon">🏠</span>Menú</a>
+    <a class="navitem active" data-nav="mis_pedidos.html" href="mis_pedidos.html"><span class="navicon">📋</span>Pedidos</a>
+    <a class="navitem cartfab" data-nav="carrito.html" href="carrito.html"><span class="navicon">🛒</span>Carrito<span id="cart-badge" class="badge-count hidden">0</span></a>
+    <a class="navitem" href="#" onclick="cerrarSesion(); return false;"><span class="navicon">🚪</span>Salir</a>
+  </div>
+
+  <script src="../assets/app.js"></script>
+  <script src="../assets/api.js"></script>
+  <script src="../assets/mapa.js"></script>
+  <script>
+    exigirSesion("cliente");
+    const id = new URLSearchParams(location.search).get("id");
+    // Orden de los estados, para saber qué pasos ya se cumplieron
+    const ORDEN = { pendiente: 1, preparando: 2, listo: 2, en_camino: 3, entregado: 4, cancelado: 0 };
+
+    // La animación llama a esta función con los segundos que faltan
+    function alAvanzar(faltan) {
+      document.getElementById("eta").textContent = faltan > 0 ? "Llega en " + faltan + " s" : "¡Llegó!";
+    }
+
+    function dibujarPasos(p) {
+      const nivel = ORDEN[p.estado];
+      const pasos = [
+        ["Pedido recibido", p.fecha],
+        ["En preparación", p.estado === "listo" ? "Listo, esperando al repartidor" : "La cocina está preparando tu pedido"],
+        ["En camino", "Tu repartidor va hacia tu dirección"],
+        ["Entregado", "¡Buen provecho!"],
+      ];
+      document.getElementById("timeline").innerHTML = pasos.map((paso, i) => {
+        const hecho = nivel >= i + 1 && !(i === 3 && p.estado !== "entregado");
+        const actual = nivel === i + 1 && p.estado !== "entregado";
+        return `<div class="tstep ${hecho ? "done" : ""}"><div class="tdot ${hecho ? "" : "pending"}">${hecho && !actual ? "✓" : i + 1}</div>
+          <div class="ttext"><div class="ttitle">${paso[0]}</div><div class="ttime">${hecho || actual ? limpiar(paso[1]) : "Pendiente"}</div></div></div>`;
+      }).join("");
+    }
+
+    function mostrar(p) {
+      document.getElementById("direccion").textContent = p.direccion || "Sin dirección";
+      dibujarPasos(p);
+
+      const aviso = document.getElementById("aviso");
+      aviso.style.display = "none";
+      if (p.tipo !== "domicilio") {
+        aviso.style.display = "block";
+        aviso.textContent = "Este pedido no es a domicilio, así que no tiene recorrido en el mapa.";
+      }
+      if (p.estado === "cancelado") {
+        aviso.style.display = "block";
+        aviso.textContent = "Este pedido fue cancelado.";
+      }
+
+      if (p.estado === "en_camino") {
+        document.getElementById("repartidor").textContent = p.repartidor;
+        empezarViaje(p.segundos, p.duracion);
+      } else if (p.estado === "entregado") {
+        document.getElementById("repartidor").textContent = p.repartidor || "Sin asignar";
+        pararViaje(1);
+        document.getElementById("eta").textContent = "¡Llegó!";
+      } else {
+        document.getElementById("repartidor").textContent = "Aún sin asignar";
+        pararViaje(0);
+        document.getElementById("eta").textContent = p.estado === "cancelado" ? "Cancelado" : "Preparando";
+      }
+    }
+
+    async function cargar() {
+      try {
+        mostrar(await llamarApi("/pedidos/" + encodeURIComponent(id)));
+      } catch (e) {
+        document.getElementById("timeline").innerHTML = `<div class="aviso">😕 ${limpiar(e.message)}</div>`;
+      }
+    }
+
+    cargar();
+    setInterval(cargar, 3000);   // pregunta al servidor cada 3 segundos
+  </script>
+</body>
+</html>

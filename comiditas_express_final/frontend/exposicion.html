@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comiditas Express — Exposición</title>
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+  body{background:#111827;color:#fff;overflow:hidden;height:100vh}
+  .slide{position:absolute;inset:0 0 44px 0;padding:5vh 7vw;display:none;flex-direction:column;justify-content:center;animation:in .35s ease}
+  .slide.on{display:flex}
+  @keyframes in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+  h1{font-size:clamp(34px,6vw,64px);font-weight:800}
+  h2{font-size:clamp(24px,3.6vw,40px);margin-bottom:3vh;color:#FCA5A5}
+  p,li{font-size:clamp(15px,1.9vw,22px);line-height:1.6;color:#E5E7EB}
+  ul{padding-left:1.2em} li{margin-bottom:1.2vh}
+  .cover{text-align:center;align-items:center;background:linear-gradient(160deg,#E74C3C,#7B1E14);inset:0 0 44px 0}
+  .cover h1{margin:10px 0}.cover p{color:#fff;opacity:.9}
+  .grid{display:flex;gap:2vw;flex-wrap:wrap}
+  .box{flex:1;min-width:220px;background:#1F2937;border-radius:14px;padding:20px;border-top:4px solid var(--color-primary)}
+  .box b{display:block;font-size:clamp(16px,2vw,22px);margin-bottom:6px}
+  .flow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .step{background:#1F2937;border-radius:12px;padding:14px 16px;font-weight:700;font-size:clamp(14px,1.7vw,19px)}
+  .arrow{color:#FCA5A5;font-size:24px}
+  .sw{display:flex;gap:10px;flex-wrap:wrap}
+  .sw div{width:120px;height:80px;border-radius:12px;padding:8px;font-size:12px;font-weight:700;display:flex;align-items:flex-end;color:#111}
+  pre{background:#0B1220;color:#A7F3D0;padding:18px;border-radius:12px;font-size:clamp(12px,1.5vw,17px);line-height:1.5;overflow:auto}
+  .demo{display:flex;gap:3vw;align-items:center;justify-content:center}
+  .frame{border:8px solid #374151;border-radius:22px;overflow:hidden;background:#fff;flex-shrink:0}
+  .frame iframe{border:0;transform-origin:top left}
+  .bar{position:fixed;left:0;right:0;bottom:0;height:44px;background:#0B1220;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:13px;color:#9CA3AF}
+  .bar button{background:none;border:1px solid #374151;color:#fff;border-radius:8px;padding:4px 12px;cursor:pointer;margin-left:6px}
+  #prog{position:fixed;top:0;left:0;height:4px;background:var(--color-primary);transition:width .3s}
+  #notes{position:fixed;right:0;top:0;bottom:44px;width:min(420px,90vw);background:#fff;color:#222;padding:22px;overflow:auto;transform:translateX(100%);transition:transform .25s;font-size:15px;line-height:1.6;z-index:9}
+  #notes.open{transform:none}#notes h3{color:var(--color-primary-dark);margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+
+<section class="slide cover" data-n="Saluda, preséntate (nombre, programa ADSO, ficha 3186634) y di el nombre del proyecto. Frase de apertura: 'Comiditas Express es un sistema para pedir y gestionar comida rápida, con una app para el cliente y un panel para el personal'. Dura ~30 segundos.">
+  <div style="font-size:80px">🍔</div><h1>Comiditas Express</h1>
+  <p>Sistema de gestión para restaurante de comida rápida</p>
+  <p style="margin-top:4vh;font-size:16px">Aprendiz: Jeider Muñoz · ADSO · Ficha 3186634 · SENA 2026</p>
+</section>
+
+<section class="slide" data-n="Explica el PROBLEMA: en un restaurante de comida rápida los pedidos se toman a mano, se pierden o se retrasan. El OBJETIVO es digitalizar el flujo completo: que el cliente pida desde el celular y que cocina vea el pedido al instante. Esto responde a la pregunta típica '¿por qué hiciste este proyecto?'.">
+  <h2>Problema y objetivo</h2>
+  <div class="grid">
+    <div class="box"><b>El problema</b><p>Pedidos manuales, errores en cocina, clientes sin saber cuánto falta para recibir su comida.</p></div>
+    <div class="box"><b>El objetivo</b><p>Digitalizar el flujo: pedir, pagar, preparar y entregar, con seguimiento para cliente y personal.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-n="Hay DOS módulos porque hay DOS tipos de usuario con necesidades distintas. Cliente: 8 pantallas (login, registro, menú, detalle, carrito, confirmación, mis pedidos, seguimiento con mapa animado), pensado para celular (390px). Administrador: 3 pantallas (login, tablero de pedidos, gestión de productos), pensado para computador (1080px). Si te preguntan por qué: 'el cliente pide desde el móvil, la cocina trabaja en pantalla grande'.">
+  <h2>¿Qué construimos?</h2>
+  <div class="grid">
+    <div class="box"><b>📱 App del cliente · 8 pantallas</b><p>Registro e inicio de sesión, menú de 32 productos con buscador y filtros, carrito, pedidos y seguimiento con un mapa animado.</p></div>
+    <div class="box"><b>🖥️ Panel del administrador · 3 pantallas</b><p>Tablero de pedidos por estado, despacho de domicilios y CRUD de productos.</p></div>
+    <div class="box"><b>🎨 Guía de estilos</b><p>Colores, tipografía y componentes documentados.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-n="Recorre el flujo con el dedo: así lo hará el cliente. Cada flecha es un enlace real entre archivos HTML. Es el 'camino feliz' del usuario. Después pasa a la demo en vivo para que lo vean funcionando.">
+  <h2>Flujo del cliente</h2>
+  <div class="flow"><div class="step">Login</div><span class="arrow">→</span><div class="step">Menú</div><span class="arrow">→</span><div class="step">Producto</div><span class="arrow">→</span><div class="step">Carrito</div><span class="arrow">→</span><div class="step">Confirmación</div><span class="arrow">→</span><div class="step">Seguimiento</div></div>
+</section>
+
+<section class="slide" data-n="DEMO EN VIVO. Usa la app dentro del marco: entra al menú, toca una hamburguesa (abre su detalle), agrégala con '+', sube cantidades en el carrito, cambia entre Domicilio / Para llevar (el domicilio cobra $3.000) y confirma. Muestra que el total cambia y que el contador del carrito se actualiza. Antes de la demo, enciende el backend y crea una cuenta de cliente. Si el iframe no carga, abre cliente/login.html en el navegador.">
+  <h2>Demo: app del cliente</h2>
+  <div class="demo"><div class="frame" style="width:300px;height:600px"><iframe src="cliente/login.html" width="390" height="780" style="transform:scale(.74)"></iframe></div>
+  <ul style="max-width:420px"><li>Agrega productos con “+”</li><li>Cambia cantidades</li><li>Elige el tipo de entrega</li><li>El total se recalcula solo</li></ul></div>
+</section>
+
+<section class="slide" data-n="DEMO DEL PANEL. Entra con el botón 'Ingresar al panel'. Explica el tablero tipo kanban: pedidos organizados por estado (Pendientes, En preparación, Listos, En camino, Entregados), cada color indica estado. En 'Menú / Productos' muestra la tabla con estado Disponible/Agotado. Muestra también que si marcas un producto como Agotado en el panel, en el menú del cliente aparece agotado (ambos leen la misma base de datos). Despacha un domicilio y abre el seguimiento del cliente para ver la personita moviéndose por el mapa.">
+  <h2>Demo: panel del personal</h2>
+  <div class="frame" style="width:700px;height:440px;align-self:center"><iframe src="admin/login_admin.html" width="1080" height="700" style="transform:scale(.63)"></iframe></div>
+</section>
+
+<section class="slide" data-n="Un SISTEMA DE DISEÑO evita que cada pantalla se vea distinta. Todo sale de variables CSS (:root) definidas una sola vez en assets/styles.css. Si cambias --color-primary, cambia toda la app. Rojo = acción principal (apetito/urgencia), verde = éxito, amarillo = en proceso, azul = informativo. Pregunta típica: '¿por qué esos colores?' → psicología del color en comida rápida + semáforo de estados.">
+  <h2>Sistema de diseño</h2>
+  <div class="sw"><div style="background:#E74C3C">Primario<br>#E74C3C</div><div style="background:#27AE60">Éxito<br>#27AE60</div><div style="background:#F1C40F">Proceso<br>#F1C40F</div><div style="background:#3498DB">Info<br>#3498DB</div><div style="background:#1F2937;color:#fff">Panel<br>#1F2937</div></div>
+  <p style="margin-top:3vh">Variables CSS reutilizables · escala de espaciado de 4px · componentes: botones, tarjetas, chips, badge y toast.</p>
+</section>
+
+<section class="slide" data-n="Esta es la parte técnica clave. El carrito se guarda en localStorage del navegador (clave 'ce_cart_v2') como texto JSON; solo al confirmar se envía al servidor. getCart() lo lee, saveCart() lo escribe. addToCart suma la cantidad si el producto ya existe. Por eso al cambiar de pantalla el carrito se conserva. Al confirmar, el servidor recalcula el total con los precios de la base de datos.">
+  <h2>Cómo funciona el carrito</h2>
+  <pre>function addToCart(item) {
+  const cart = getCart();                 // lee localStorage
+  const ex = cart.find(i =&gt; i.id === item.id);
+  if (ex) ex.qty += item.qty || 1;        // ya existe: suma
+  else cart.push({...item, qty: 1});      // nuevo: agrega
+  saveCart(cart);                         // guarda JSON
+  updateBadge(true);                      // actualiza contador
+}</pre>
+</section>
+
+<section class="slide" data-n="Muestra que el proyecto está ORGANIZADO: cada cosa en su carpeta. assets/ tiene lo compartido (estilos y lógica) para no repetir código. cliente/ y admin/ separan los dos módulos. Para abrirlo solo se necesita doble clic en index.html, no requiere instalar nada.">
+  <h2>Estructura del proyecto</h2>
+  <pre>comiditas_express/
+├─ index.html          punto de entrada
+├─ exposicion.html     esta presentación
+├─ guia_estilos.html   sistema de diseño
+├─ assets/  styles.css · app.js
+├─ cliente/ login · menu · producto
+│           carrito · confirmacion · seguimiento
+└─ admin/   login_admin · dashboard_pedidos
+            gestion_productos</pre>
+</section>
+
+<section class="slide" data-n="Cuenta el PROCESO en orden cronológico, es lo que el instructor más suele preguntar. EV01: elegimos la herramienta de prototipado (Figma) y diseñamos 3 pantallas de ejemplo. EV02: pasamos a un prototipo navegable en HTML/CSS con 9 pantallas enlazadas. EV03: construimos la interfaz gráfica final con sistema de diseño, carrito funcional con localStorage y guía de estilos. Idea fuerza: 'fuimos de lo simple a lo funcional'.">
+  <h2>Proceso de creación</h2>
+  <div class="grid">
+    <div class="box"><b>EV01 · Herramienta</b><p>Selección de Figma y 3 pantallas de ejemplo.</p></div>
+    <div class="box"><b>EV02 · Mockups</b><p>Prototipo navegable en HTML/CSS: 9 pantallas enlazadas.</p></div>
+    <div class="box"><b>EV03 · Interfaz</b><p>Sistema de diseño, carrito funcional y guía de estilos.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-n="Sé claro y honesto sobre lo que sigue: eso demuestra criterio profesional. Hoy el proyecto es la capa de interfaz (front-end). Siguiente fase: back-end (PHP/Node), base de datos (usuarios, productos, pedidos), login real con contraseña cifrada y actualización de estados en tiempo real para la cocina.">
+  <h2>Próximos pasos</h2>
+  <ul><li>Pasarela de pago y notificaciones</li><li>Seguimiento con GPS real</li><li>Gestión de empleados e inventario de insumos</li><li>Actualización en tiempo real con WebSockets</li></ul>
+</section>
+
+<section class="slide cover" data-n="Cierra resumiendo en una frase: 'Entregamos una interfaz completa, navegable y con carrito funcional, lista para conectarse a un back-end'. Agradece y abre espacio a preguntas. Respira, lo hiciste tú.">
+  <div style="font-size:70px">🙌</div><h1>¡Gracias!</h1><p>¿Preguntas?</p>
+</section>
+
+<aside id="notes"><h3>Notas para exponer</h3><div id="ntext"></div></aside>
+<div class="bar"><span id="cnt"></span><span>← → navegar · N notas · F pantalla completa</span><span><button onclick="go(-1)">◀</button><button onclick="go(1)">▶</button><button onclick="toggleNotes()">Notas</button></span></div>
+
+<script>
+const S=[...document.querySelectorAll('.slide')];let i=0;
+function show(){S.forEach((s,k)=>s.classList.toggle('on',k===i));
+ document.getElementById('cnt').textContent=(i+1)+' / '+S.length;
+ document.getElementById('prog').style.width=((i+1)/S.length*100)+'%';
+ document.getElementById('ntext').textContent=S[i].dataset.n||'';}
+function go(d){i=Math.min(S.length-1,Math.max(0,i+d));show();}
+function toggleNotes(){document.getElementById('notes').classList.toggle('open');}
+document.addEventListener('keydown',e=>{
+ if(['ArrowRight','PageDown',' '].includes(e.key))go(1);
+ else if(['ArrowLeft','PageUp'].includes(e.key))go(-1);
+ else if(e.key==='n'||e.key==='N')toggleNotes();
+ else if(e.key==='f'||e.key==='F')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();});
+show();
+</script>
+</body>
+</html>
