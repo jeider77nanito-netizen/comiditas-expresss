@@ -1,9 +1,0 @@
-{
-  "folders": [{ "path": "." }],
-  "settings": {
-    "files.autoSave": "afterDelay",
-    "editor.formatOnSave": false,
-    "liveServer.settings.root": "/frontend"
-  },
-  "extensions": { "recommendations": ["ritwickdey.LiveServer"] }
-}
