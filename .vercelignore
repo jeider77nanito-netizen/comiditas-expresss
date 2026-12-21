@@ -1,0 +1,6 @@
+# No publicar credenciales, entornos locales ni historial Git.
+.git/
+**/.env
+**/venv/
+**/__pycache__/
+*.pyc
