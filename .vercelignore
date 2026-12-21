@@ -1,6 +1,5 @@
-# No publicar credenciales, entornos locales ni historial Git.
-.git/
-**/.env
-**/venv/
-**/__pycache__/
-*.pyc
+{
+  "framework": null,
+  "functions": { "api/index.js": { "includeFiles": "server/**" } },
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }]
+}
